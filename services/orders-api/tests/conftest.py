@@ -4,20 +4,27 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
-from orders_api.api.dependencies import get_order_repository, get_user_repository
+from orders_api.api.dependencies import (
+    get_event_publisher,
+    get_order_repository,
+    get_user_repository,
+)
+from orders_api.events.publisher import InMemoryEventPublisher
 from orders_api.core.security import create_access_token
+from orders_api.events.publisher import InMemoryEventPublisher
 from orders_api.main import app
 from orders_api.repositories.orders import InMemoryOrderRepository
 from orders_api.repositories.users import InMemoryUserRepository
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    """Um cliente de testes com repositórios novos, vazios, só para este teste."""
+def client(event_publisher: InMemoryEventPublisher) -> Iterator[TestClient]:
+    """Um cliente de testes com repositórios e publicador novos, só para este teste."""
     users = InMemoryUserRepository()
     orders = InMemoryOrderRepository()
     app.dependency_overrides[get_user_repository] = lambda: users
     app.dependency_overrides[get_order_repository] = lambda: orders
+    app.dependency_overrides[get_event_publisher] = lambda: event_publisher
 
     with TestClient(app) as test_client:
         yield test_client
@@ -79,3 +86,9 @@ def other_auth_headers(other_user: dict[str, Any]) -> dict[str, str]:
     """O cabeçalho de autenticação com um token válido do Bruno."""
     token = create_access_token(UUID(other_user["user_id"]))
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def event_publisher() -> InMemoryEventPublisher:
+    """Um publicador em memória, que guarda os eventos publicados no teste."""
+    return InMemoryEventPublisher()

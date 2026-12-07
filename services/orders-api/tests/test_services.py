@@ -3,6 +3,7 @@ from decimal import Decimal
 from orders_api.core.security import verify_password
 from orders_api.domain.models import OrderItem, UserCreate
 from orders_api.domain.services import UserService, calculate_total
+from orders_api.events.publisher import InMemoryEventPublisher
 from orders_api.repositories.users import InMemoryUserRepository
 
 
@@ -32,7 +33,7 @@ def test_calcula_total_de_lista_vazia() -> None:
 
 def test_guarda_apenas_o_hash_da_senha() -> None:
     repository = InMemoryUserRepository()
-    service = UserService(repository)
+    service = UserService(repository, InMemoryEventPublisher())
     senha = "senha-do-jose"
 
     created = service.create_user(

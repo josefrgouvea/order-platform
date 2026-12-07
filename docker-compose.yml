@@ -9,8 +9,14 @@ services:
       AWS_ACCESS_KEY_ID: local
       AWS_SECRET_ACCESS_KEY: local
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?defina JWT_SECRET_KEY no .env da raiz}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EVENT_SCHEMAS_DIR: /app/schemas/v1
+    volumes:
+      - ./schemas:/app/schemas:ro
     depends_on:
       dynamodb-init:
+        condition: service_completed_successfully
+      kafka-init:
         condition: service_completed_successfully
 
   dynamodb:

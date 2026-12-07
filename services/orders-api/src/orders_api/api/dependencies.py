@@ -9,6 +9,7 @@ from orders_api.core.dynamodb import get_dynamodb_resource
 from orders_api.core.security import decode_access_token
 from orders_api.domain.exceptions import NotAuthenticatedError
 from orders_api.domain.services import AuthService, OrderService, UserService
+from orders_api.events.publisher import EventPublisher, KafkaEventPublisher
 from orders_api.repositories.orders import DynamoOrderRepository, OrderRepository
 from orders_api.repositories.users import DynamoUserRepository, UserRepository
 
@@ -16,6 +17,10 @@ from orders_api.repositories.users import DynamoUserRepository, UserRepository
 _dynamodb = get_dynamodb_resource()
 _user_repository = DynamoUserRepository(_dynamodb.Table(settings.users_table))
 _order_repository = DynamoOrderRepository(_dynamodb.Table(settings.orders_table))
+_event_publisher = KafkaEventPublisher(settings.kafka_bootstrap_servers)
+
+def get_event_publisher() -> EventPublisher:
+    return _event_publisher
 
 
 def get_user_repository() -> UserRepository:
@@ -24,8 +29,9 @@ def get_user_repository() -> UserRepository:
 
 def get_user_service(
     repository: Annotated[UserRepository, Depends(get_user_repository)],
+    publisher: Annotated[EventPublisher, Depends(get_event_publisher)],
 ) -> UserService:
-    return UserService(repository)
+    return UserService(repository, publisher)
 
 
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
@@ -38,9 +44,9 @@ def get_order_repository() -> OrderRepository:
 def get_order_service(
     orders: Annotated[OrderRepository, Depends(get_order_repository)],
     users: Annotated[UserRepository, Depends(get_user_repository)],
+    publisher: Annotated[EventPublisher, Depends(get_event_publisher)],
 ) -> OrderService:
-    return OrderService(orders, users)
-
+    return OrderService(orders, users, publisher)
 
 def get_auth_service(
     users: Annotated[UserRepository, Depends(get_user_repository)],
@@ -67,3 +73,11 @@ def get_current_user_id(
 
 
 CurrentUserId = Annotated[UUID, Depends(get_current_user_id)]
+
+
+def get_order_service(
+    orders: Annotated[OrderRepository, Depends(get_order_repository)],
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+    publisher: Annotated[EventPublisher, Depends(get_event_publisher)],
+) -> OrderService:
+    return OrderService(orders, users, publisher)
