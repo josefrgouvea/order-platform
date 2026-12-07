@@ -1,0 +1,28 @@
+[project]
+name = "order-worker"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Jose Francisco Gouvea", email = "240042264+josefrgouvea@users.noreply.github.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "boto3>=1.44.19",
+    "confluent-kafka>=2.16.2",
+    "jsonschema[format-nongpl]>=4.26.0",
+    "pydantic-settings>=2.16.4",
+]
+
+[project.scripts]
+order-worker = "order_worker.main:run"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]

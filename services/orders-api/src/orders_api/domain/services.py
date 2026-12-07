@@ -22,6 +22,12 @@ from orders_api.domain.models import (
     UserCreate,
     UserInDB,
 )
+from orders_api.events.envelope import make_event
+from orders_api.events.publisher import (
+    ORDERS_TOPIC,
+    USERS_TOPIC,
+    EventPublisher,
+)
 from orders_api.repositories.orders import OrderRepository
 from orders_api.repositories.users import UserRepository
 
@@ -35,8 +41,9 @@ def ensure_same_user(owner_id: UUID, requester_id: UUID) -> None:
 class UserService:
     """Regras de negócio de usuários."""
 
-    def __init__(self, repository: UserRepository) -> None:
+    def __init__(self, repository: UserRepository, publisher: EventPublisher) -> None:
         self._repository = repository
+        self._publisher = publisher
 
     def create_user(self, data: UserCreate) -> UserInDB:
         if self._repository.get_by_email(data.email) is not None:
@@ -50,6 +57,14 @@ class UserService:
             password_hash=hash_password(data.password),
         )
         self._repository.add(user)
+        self._publisher.publish(
+            USERS_TOPIC,
+            key=str(user.user_id),
+            event=make_event(
+                "user.created",
+                user.model_dump(mode="json", include={"user_id", "name", "email"}),
+            ),
+        )
         return user
 
     def get_user(self, user_id: UUID, requester_id: UUID) -> UserInDB:
@@ -68,9 +83,15 @@ def calculate_total(items: list[OrderItem]) -> Decimal:
 class OrderService:
     """Regras de negócio de pedidos."""
 
-    def __init__(self, orders: OrderRepository, users: UserRepository) -> None:
+    def __init__(
+        self,
+        orders: OrderRepository,
+        users: UserRepository,
+        publisher: EventPublisher,
+    ) -> None:
         self._orders = orders
         self._users = users
+        self._publisher = publisher
 
     def create_order(self, data: OrderCreate, user_id: UUID) -> Order:
         if self._users.get(user_id) is None:
@@ -87,6 +108,16 @@ class OrderService:
             updated_at=now,
         )
         self._orders.add(order)
+        self._publisher.publish(
+            ORDERS_TOPIC,
+            key=str(order.order_id),
+            event=make_event(
+                "order.created",
+                order.model_dump(
+                    mode="json", include={"order_id", "user_id", "items", "total"}
+                ),
+            ),
+        )
         return order
 
     def get_order(self, order_id: UUID, requester_id: UUID) -> Order:
