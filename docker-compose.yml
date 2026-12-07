@@ -77,3 +77,19 @@ services:
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
     depends_on:
       - kafka
+    
+  order-worker:
+    build: ./services/order-worker
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      DYNAMODB_ENDPOINT_URL: http://dynamodb:8000
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      EVENT_SCHEMAS_DIR: /app/schemas/v1
+    volumes:
+      - ./schemas:/app/schemas:ro
+    depends_on:
+      dynamodb-init:
+        condition: service_completed_successfully
+      kafka-init:
+        condition: service_completed_successfully

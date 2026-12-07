@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "order.payment_failed",
+  "description": "O pagamento de um pedido foi recusado.",
+  "type": "object",
+  "required": ["event_id", "event_type", "version", "occurred_at", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": { "const": "order.payment_failed" },
+    "version": { "const": 1 },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "payload": {
+      "type": "object",
+      "required": ["order_id", "user_id", "total", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "order_id": { "type": "string", "format": "uuid" },
+        "user_id": { "type": "string", "format": "uuid" },
+        "total": { "type": "string", "pattern": "^[0-9]+\\.[0-9]{2}$" },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
